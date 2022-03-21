@@ -1,9 +1,11 @@
 [Introduction](https://github.com/szcompressor/cuSZ/wiki)
 
-[Build](https://github.com/szcompressor/cuSZ/wiki/build)
+[Build and Install](https://github.com/szcompressor/cuSZ/wiki/Build-and-Install)
 
 [Use](https://github.com/szcompressor/cuSZ/wiki/use)
 
-[API Reference](https://github.com/szcompressor/cuSZ/wiki/API-reference)
+[API Reference](https://github.com/szcompressor/cuSZ/wiki/API-Reference)
+
+[Developer Reference](https://github.com/szcompressor/cuSZ/wiki/Developer-Reference)
 
 [Cite Our Papers](https://github.com/szcompressor/cuSZ/wiki/cite-our-works)
