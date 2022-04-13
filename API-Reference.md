@@ -52,6 +52,17 @@ Two types of configuration `struct` are involved: `cusz::Context` for compress-t
 char const* config_str = "len=3600x1800,eb=1e-4,mode=r2r";
 auto ctx = new cusz::Context(config_str);
 ```
+Alternatively, by separating numeric and string typed options, 
+```c++
+auto ctx = new cusz::Context();
+ctx->set_len(3600, 1800, 1, 1)        // In this case, the last 2 arguments can be omitted.
+    .set_eb(2.4e-4)                   // numeric
+    .set_control_string("mode=r2r");  // string
+```
+With data ready on device memory, we can perform compressiona and decompression. Please refer to the API definition below or the [example code](https://github.com/szcompressor/cuSZ/blob/api/example/src/ex_api_core.cu).
+
+
+### API Definition
 
 The core compression and decompress APIs are defined as
 ```c++
