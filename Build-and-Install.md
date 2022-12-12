@@ -22,7 +22,7 @@ cd cusz-latest && mkdir build && cd build
 #   Hopper       : 90 (as of CUDA 11.8)
 cmake .. -DCUSZ_BUILD_EXAMPLES=on \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCUSZ_BUILD_TESTS=on \
+    -DBUILD_TESTING=on \
     -DCMAKE_CUDA_ARCHITECTURES="75;80;86" \
     -DCMAKE_INSTALL_PREFIX=[/path/to/install/dir]
 make -j8
@@ -36,7 +36,7 @@ For CUDA 11.4 or older, given the different machanism of finding `NVIDIA::CUB`, 
 ```bash
 cmake .. -DCUSZ_BUILD_EXAMPLES=on \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCUSZ_BUILD_TESTS=on \
+    -DBUILD_TESTING=on \
     -DCMAKE_CUDA_ARCHITECTURES="75;80;86" \
     -DCUB_DIR=$(dirname $(which nvcc))/../include/cub/cmake \
     -DCMAKE_INSTALL_PREFIX=[/path/to/install/dir]
