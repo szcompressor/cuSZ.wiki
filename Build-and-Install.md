@@ -12,11 +12,11 @@ pSZ Backend overview: cuSZ (CUDA) and more
 <!-- hipSZ (HIP-ROCm, in dev.), dpSZ (oneAPI, in dev.)  -->
 </summary>
 
-| alias | status   | backend | toolkit used          | cmake | host copmiler | device compiler | cpp std |
-| ----- | -------- | ------- | --------------------- | ----- | ------------- | --------------- | ------- |
-| cuSZ  | released | CUDA    | CUDA toolkit 11.3+    | 3.17  | nvcc `*`      | gcc 8+          | c++14   |
-| hipSZ | in dev.  | HIP     | HIP toolkit 5.x       | 3.21  | hipcc `*`     | hipcc           | c++17   |
-| dpSZ  | in dev.  | oneAPI  | oneAPI toolkit 2023.x | 3.23  | icpx `*`      | icpx            | c++17   |
+| alias | status   | backend | toolkit used          | cmake | device copmiler | host compiler | cpp std |
+| ----- | -------- | ------- | --------------------- | ----- | --------------- | ------------- | ------- |
+| cuSZ  | released | CUDA    | CUDA toolkit 11.3+    | 3.18  | nvcc `*`        | gcc 9+        | c++17   |
+| hipSZ | in dev.  | HIP     | HIP toolkit 5.x       | 3.21  | hipcc `*`       | hipcc         | c++17   |
+| dpSZ  | in dev.  | oneAPI  | oneAPI toolkit 2023.x | 3.23  | icpx `*`        | icpx          | c++17   |
 
 `*` Device-code compiler is specified by the toolkit.
 
@@ -50,26 +50,22 @@ More details can be found at [CUDA GPUs](https://developer.nvidia.com/cuda-gpus)
 
 <details>
 <summary>
-CUDA toolkit compatibility matrix
+<!-- CUDA toolkit compatibility  -->
+Recommended CUDA development environment
 </summary>
 
-The table gives a quick view of toolchain compatibility (i.e., GCC or LLVM only serves as host compiler)
+<!-- The table gives a quick view of toolchain compatibility (i.e., GCC or LLVM only serves as host compiler) -->
+
+- Almost arbitrary version of Clang + CUDA toolkit
+- selected GCC + CUDA combination:
+  - GCC: the odd-number version is preferred.
+  - GCC 9 (Ubuntu 20.04), GCC 11 (Ubuntu 22.04), GCC 13 (Ubuntu 24.04)
+  - GCC 11/13 (depending on the "x" in RHEL 9.x)
+
 <!--; please also refer to [a more detailed document](./doc/testbed.md). -->
-- corresponding to [1dd0b8a](https://github.com/szcompressor/cuSZ/commit/1dd0b8ae265daf88be2a6be1c4152e4bf83a0a99)
+<!-- - corresponding to [1dd0b8a](https://github.com/szcompressor/cuSZ/commit/1dd0b8ae265daf88be2a6be1c4152e4bf83a0a99) -->
 - more reference: [CUDA compilers](https://gist.github.com/ax3l/9489132), and [CUDA architectures & gencode](https://arnon.dk/matching-sm-architectures-arch-and-gencode-for-various-nvidia-cards/).
 
-| **CUDA** |      | 11.0  | 11.1  | 11.2  | 11.3  | 11.4  | 11.5  | 11.6  | 11.7  | 11.8  | 12.0  | 12.1  | 12.2  |
-| -------- | ---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **GCC**  |  8.5 |  `^`  |  `^`  |  `^`  |  ok   |  ok   |  ok   |  ok   |  ok   |  ok   |       |       |       |
-|          |  9.3 |  `^`  |  `^`  |  `^`  |  ok   |  ok   |  ok   |  ok   |  ok   |  ok   |  ok   |  ok   |  ok   |
-|          | 10.2 |  `^`  |  `^`  |  `^`  |  ok   |  ok   |  ok   |  ok   |  ok   |  ok   |       |       |       |
-|          | 11.2 |  `!`  |  `!`  |  `!`  |  `!`  |  `!`  |  ok   |  ok   |  ok   |  ok   |       |       |       |
-|          | 11.4 |  `!`  |  `!`  |  `!`  |  `!`  |  `!`  |       |       |       |       |       |  ok   |  ok   |
-
-```
- # only accessible using spack
- ! GCC version too high for CUDA SDK
-```
 
 </details>
 
@@ -103,30 +99,26 @@ Intel (to be updated)
 
 ### CUDA backend
 
-- NVIDIA GPU with CUDA 11.3 onward
-    <!-- - see detailed compatibility matrix below
-    - Spack installation can work for 11.0 onward -->
-- cmake 3.17 onward
-- C++14 enabled compiler, GCC 8 onward
+- NVIDIA GPU with CUDA 11.4 onward
+- C++17-compiant host compiler
+  - GCC 9 onward or any version of Clang
+  - cmake 3.18 onward
+
+Below provides the maximum compatibility for various CUDA GPU architectures (separate multiple SM versions with a semicolon ";"). An unmatched architecture with the target GPU runtime can produce unexpected results. Disabling unnecessary backends once the target SM is determined can speed up the build process. Please refer to the GPU architecture details provided above.
 
 
 ```bash
-# Example architectures (";" to separate multiple SM versions)
-# Install to [/path/to/install/dir]
-
 git clone https://github.com/szcompressor/cuSZ.git cusz-latest
 cd cusz-latest && mkdir build && cd build
-
 cmake .. \
     -DPSZ_BACKEND=cuda \
     -DPSZ_BUILD_EXAMPLES=on \
-    -DCMAKE_CUDA_ARCHITECTURES="75;80;86" \
+    -DCMAKE_CUDA_ARCHITECTURES="60;70;75;80;86;89;90" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_COLOR_DIAGNOSTICS=on \
     -DCMAKE_INSTALL_PREFIX=[/path/to/install/dir]
 make -j
 make install
-# `ctest` to perform testing
 ```
 
 <details>
@@ -142,11 +134,11 @@ cd cusz-dev && mkdir build && cd build
 cmake .. \
     -DPSZ_BACKEND=cuda \
     -DPSZ_BUILD_EXAMPLES=on \
-    -DCMAKE_CUDA_ARCHITECTURES="75;80;86" \
+    -DCMAKE_CUDA_ARCHITECTURES="60;70;75;80;86;89;90" \
     -DCMAKE_BUILD_TYPE=Debug \
     -DCMAKE_COLOR_DIAGNOSTICS=on \
-    -DPSZLOG_ENABLE_ALL=off \
-    -GNinja
+    -GNinja \
+    -DCMAKE_INSTALL_PREFIX=[/path/to/install/dir]
 ninja
 # `ctest` to perform testing
 ```

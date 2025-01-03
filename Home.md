@@ -4,7 +4,7 @@
 <a href="./LICENSE"><img src="https://img.shields.io/badge/License-BSD%203--Clause-blue.svg"></a>
 </p>
 
-cuSZ is a CUDA implementation of the widely used [SZ lossy compressor](https://github.com/szcompressor/SZ) for scientific data. It is the *first* error-bounded lossy compressor (circa 2020) on GPU for scientific data, aming to massively improve SZ's throughput on heterogeneous HPC systems. 
+pSZ/cuSZ is a GPU implementation of the widely used [SZ lossy compressor](https://github.com/szcompressor/SZ) for scientific data. It is the *first* error-bounded lossy compressor (circa 2020) on GPU for scientific data, aming to massively improve SZ's throughput on heterogeneous HPC systems. 
 <!-- This document introduces the installation and use of cuSZ on NVIDIA GPUs.  -->
 
 <p align="center", style="font-size: 1.2jem">
@@ -16,5 +16,5 @@ cuSZ is a CUDA implementation of the widely used [SZ lossy compressor](https://g
 </p>
 
 <p align="center">
-Kindly note: If you mention cuSZ in your paper, please cite using <a href="https://github.com/szcompressor/cuSZ/wiki/cite-our-works">these BibTeX entries</a>.
+Kindly note: If you mention pSZ/cuSZ in your paper, please cite using <a href="https://github.com/szcompressor/cuSZ/wiki/cite-our-works">these BibTeX entries</a>.
 </p>
