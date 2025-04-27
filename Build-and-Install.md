@@ -5,24 +5,7 @@
 
 ### build pSZ/cuSZ
 
-
-<details>
-<summary>
-pSZ Backend overview: cuSZ (CUDA) and more
-<!-- hipSZ (HIP-ROCm, in dev.), dpSZ (oneAPI, in dev.)  -->
-</summary>
-
-| alias | status   | backend | toolkit used          | cmake | device copmiler | host compiler | cpp std |
-| ----- | -------- | ------- | --------------------- | ----- | --------------- | ------------- | ------- |
-| cuSZ  | released | CUDA    | CUDA toolkit 11.3+    | 3.18  | nvcc `*`        | gcc 9+        | c++17   |
-| hipSZ | in dev.  | HIP     | HIP toolkit 5.x       | 3.21  | hipcc `*`       | hipcc         | c++17   |
-| dpSZ  | in dev.  | oneAPI  | oneAPI toolkit 2023.x | 3.23  | icpx `*`        | icpx          | c++17   |
-
-`*` Device-code compiler is specified by the toolkit.
-
-</details>
-
-
+Due to limited bandwidth, CUDA-backend pSZ (cuSZ) is the developmental focus.
 
 <details>
 <summary>
@@ -33,17 +16,21 @@ NVIDIA CUDA architectures and names and representative GPUs are listed below.
 More details can be found at [CUDA GPUs](https://developer.nvidia.com/cuda-gpus).
 
 
-| SM id  | arch.  | grade/segment         | GPU product example       |
-| ------ | ------ | --------------------- | ------------------------- |
-| 60     | Pascal | HPC/ML                | P100                      |
-| 70     | Volta  | HPC/ML                | V100                      |
-| 75     | Turing | consumer/professional | RTX 20?0, Quadro RTX ?000 |
-| 80     | Ampere | HPC/ML                | A100                      |
-| 86     | Ampere | consumer/professional | RTX 30?0, RTX A?000       |
-| 89 `*` | Ada    | consumer/professional | RTX 40?0, RTX ?000        |
-| 90 `*` | Hopper | HPC/ML                | H100                      |
+| SM id    | arch.     | grade/segment         | GPU product example        |
+| -------- | --------- | --------------------- | -------------------------- |
+| 60 `!`   | Pascal    | HPC/AI                | P100                       |
+| 70 `!`   | Volta     | HPC/AI                | V100                       |
+| 75       | Turing    | consumer/professional | 20 series, Quadro RTX      |
+| 80       | Ampere    | HPC/AI                | A100                       |
+| 86       | Ampere    | consumer/professional | 30 series, RTX (Ampere)    |
+| 89 `*`   | Ada       | consumer/professional | 40 series, RTX (Ada)       |
+| 90 `*`   | Hopper    | HPC/AI                | H100                       |
+| 100 `**` | Blackwell | HPC/AI                | B100                       |
+| 120 `**` | Blackwell | consumer/professional | 50 series, RTX (Blackwell) |
 
-`*` as of CUDA 11.8
+- `!` deprecated as of CUDA 12.8
+- `*` as of CUDA 11.8
+- `**` as of CUDA 12.8
 
 </details>
 
@@ -66,35 +53,7 @@ Recommended CUDA development environment
 <!-- - corresponding to [1dd0b8a](https://github.com/szcompressor/cuSZ/commit/1dd0b8ae265daf88be2a6be1c4152e4bf83a0a99) -->
 - more reference: [CUDA compilers](https://gist.github.com/ax3l/9489132), and [CUDA architectures & gencode](https://arnon.dk/matching-sm-architectures-arch-and-gencode-for-various-nvidia-cards/).
 
-
 </details>
-
-
-<details>
-<summary>
-AMD ROCm architectures and representative GPUs.
-</summary>
-
-- AMD GPU arch. code can be found in [LLVM Target](https://www.llvm.org/docs/AMDGPUUsage.html#processors).  
-
- | arch. id | GPU    | arch. |
- | -------- | ------ | ----- |
- | gfx906   | MI50   | Vega  |
- | gfx908   | MI100  | CDNA  |
- | gfx90a   | MI210  | CDNA2 |
- | gfx90a   | MI250  | CDNA2 |
- | gfx90a   | MI250X | CDNA2 |
-
-
-</details>
-
-
-<!-- <details>
-<summary>
-Intel (to be updated)
-</summary>
-
-</details> -->
 
 
 ### CUDA backend
@@ -113,7 +72,7 @@ cd cusz-latest && mkdir build && cd build
 cmake .. \
     -DPSZ_BACKEND=cuda \
     -DPSZ_BUILD_EXAMPLES=on \
-    -DCMAKE_CUDA_ARCHITECTURES="60;70;75;80;86;89;90" \
+    -DCMAKE_CUDA_ARCHITECTURES="80;86;89;90;100;120" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_COLOR_DIAGNOSTICS=on \
     -DCMAKE_INSTALL_PREFIX=[/path/to/install/dir]
@@ -126,7 +85,7 @@ make install
 Build for development
 </summary>
 
-If possible, use ninja for faster build process.
+If possible, use ninja and `Debug` mode for faster build process.
 
 ```bash
 git clone https://github.com/szcompressor/cuSZ.git cusz-dev
@@ -134,7 +93,7 @@ cd cusz-dev && mkdir build && cd build
 cmake .. \
     -DPSZ_BACKEND=cuda \
     -DPSZ_BUILD_EXAMPLES=on \
-    -DCMAKE_CUDA_ARCHITECTURES="60;70;75;80;86;89;90" \
+    -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89;90;100;120" \
     -DCMAKE_BUILD_TYPE=Debug \
     -DCMAKE_COLOR_DIAGNOSTICS=on \
     -GNinja \
@@ -145,25 +104,7 @@ ninja
 </details>
 
 
-<!-- ### (TO BE UPDATED) build using spack
-
-```
-We are working on updating cuSZ distributed by Spack.
-```
-
-After setting up Spack, run
-```
-spack install cusz +cuda cuda_arch=[your CUDA gpu arch]
-spack load cusz
-``` -->
-
-
-### HIP-ROCm backend (dev mode)
-
-<details>
-<summary>
-Build for development
-</summary>
+<!-- ### HIP-ROCm backend (dev mode)
 
 If possible, use ninja for faster build process.
 
@@ -181,15 +122,8 @@ cmake .. \
 ninja
 # `ctest` to perform testing
 ```
-</details>
-
 
 ### DPCPP backend (dev mode)
-
-<details>
-<summary>
-Build for development
-</summary>
 
 If possible, use ninja for faster build process.
 Global `-DCMAKE_CXX_STANDARD=17` ensures the correct inclusion of `<dpct/dpct.hpp>`.
@@ -209,5 +143,4 @@ cmake .. \
     -GNinja
 ninja
 # `ctest` to perform testing
-```
-</details>
+``` -->
