@@ -13,10 +13,10 @@ CUDA GPU architectures (SM version) and representative GPUs.
 </summary>
 
 NVIDIA CUDA architectures, names, and representative GPUs are listed below. 
-More details can be found at [CUDA GPUs](https://developer.nvidia.com/cuda-gpus).
+For more details, see [CUDA GPUs](https://developer.nvidia.com/cuda-gpus).
 
 
-| SM id    | arch.     | grade/segment         | GPU product example        |
+| SM id    | Arch.     | Grade/Segment         | GPU product example        |
 | -------- | --------- | --------------------- | -------------------------- |
 | 60 `!`   | Pascal    | HPC/AI                | P100                       |
 | 70 `!`   | Volta     | HPC/AI                | V100                       |
@@ -28,7 +28,7 @@ More details can be found at [CUDA GPUs](https://developer.nvidia.com/cuda-gpus)
 | 100 `**` | Blackwell | HPC/AI                | B100                       |
 | 120 `**` | Blackwell | consumer/professional | 50 series, RTX (Blackwell) |
 
-- `!` deprecated as of CUDA 12.8
+- `!` deprecated as of CUDA 12.8 (we no longer actively test them).
 - `*` as of CUDA 11.8
 - `**` as of CUDA 12.8
 
@@ -40,7 +40,7 @@ More details can be found at [CUDA GPUs](https://developer.nvidia.com/cuda-gpus)
 Recommended CUDA development environment
 </summary>
 
-- Almost arbitrary version of Clang + CUDA toolkit
+- Almost any version of Clang + CUDA toolkit
 - selected GCC + CUDA combination:
   - GCC: the odd-numbered version is preferred.
   - GCC 9 (Ubuntu 20.04), GCC 11 (Ubuntu 22.04), GCC 13 (Ubuntu 24.04), GCC 15 (Ubuntu 26.04)
@@ -61,7 +61,7 @@ Recommended CUDA development environment
   - GCC 9 onward or any version of Clang
   - cmake 3.18 onward
 
-Below provides the maximum compatibility for various CUDA GPU architectures (separate multiple SM versions with a semicolon ";"). An unmatched architecture with the target GPU runtime can produce unexpected results. Disabling unnecessary backends once the target SM is determined can speed up the build process. Please refer to the GPU architecture details provided above.
+The following provides the maximum compatibility for various CUDA GPU architectures (separate multiple SM versions with a semicolon ";"). An unmatched architecture with the target GPU runtime can produce unexpected results. Disabling unnecessary backends once the target SM is determined can speed up the build process. Please refer to the GPU architecture details provided above.
 
 ```bash
 git clone --recursive https://github.com/szcompressor/cuSZ.git cusz-latest
