@@ -17,24 +17,51 @@ throughout; nothing below is specific to this dataset.
 ## Lorenzo, the default
 
 ```bash
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 -z --report time,cr
-cusz -i ${CESM}.cusza -x --compare ${CESM} --report quality
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 -z --report cr
+cusz -i ${CESM}.cusza -x --compare ${CESM}
 ```
 
 `--predictor lrz` is the default and may be stated explicitly. `lrz-zz` selects
 the zigzag variant. Error control is `-m r2r` (relative to value range) or
 `-m abs`; `-e` is the bound.
 
-The `--report` keys are `time`, `cr` (compression ratio) and `quality` (PSNR,
-max error). Note the asymmetry: `time` and `cr` work on `-z`, but on `-x` only
-`quality` does -- any report string containing `time` currently fails with
-`psz_review_decompression is to be updated`.
+## Composing a command line
+
+Every block on this page is the same skeleton with different middle parts.
+
+| part | flag | values | applies to |
+|---|---|---|---|
+| task | `-z` / `-x` | compress / decompress | |
+| input | `-i` | the file; a `.cusza` on `-x` | both |
+| type | `-t`, `--type` | `f32`/`f4`, `f64`/`f8` | `-z` |
+| extent | `-l`, `--len` | `N`, `NxM`, `NxMxK`, in x,y,z order | `-z` |
+| mode | `-m`, `--mode` | `r2r` (default), `abs` | `-z` |
+| bound | `-e` | e.g. `1e-4` | `-z` |
+| predictor | `--predictor`, `--pred` | `lrz` (default), `lrz-zz`, `spl` = `spl-y25`, `spl-y24` | `-z` |
+| primary codec | `-c1`, `--codec1` | `hfr-v4` (default), `hf`, `hf-rev2`, `hfr-v2`, `hfr-v3`, `hfr-pbkc`, `hfr-pbkgo`, `lc` = `tcms`, `fzgcodec` | `-z` |
+| secondary codec | `-c2`, `--codec2` | `lc`, `rtr`, `bitr`, `hi-cr`, `hi-tp` | `-z` |
+| shorthand | `-s`, `--scheme` | `tp` = `speed` (sets codec1 `lc`), `cr` (sets codec1 `hfr-v4`) | `-z` |
+| verify | `--compare` | the original file; prints PSNR and max error | `-x` |
+| report | `-R`, `--report` | `cr` | `-z` |
+| skip | `-S`, `--skip` | `huffman`, `write2disk` | both |
+
+On `-x` the type, extent, mode and bound come from the archive header, so they
+are not repeated.
+
+Two things about reporting that are easy to trip over:
+
+- **`--compare` is what prints PSNR**, not a report key. There is no `quality`
+  key; `--compare <original>` alone produces the quality line.
+- **`time` is currently disabled.** On `-z` it prints
+  `Reporting time is disabled/to be updated`; on `-x` any report string
+  containing it fails with `psz_review_decompression is to be updated`. Use an
+  external timer until that returns.
 
 ## Spline
 
 ```bash
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 --predictor spl -z --report time,cr
-cusz -i ${CESM}.cusza -x --compare ${CESM} --report quality
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 --predictor spl -z --report cr
+cusz -i ${CESM}.cusza -x --compare ${CESM}
 ```
 
 Two variants exist and the spelling picks one:
@@ -56,7 +83,7 @@ at the same bound on smooth fields, at lower throughput. On a 3D field (any
 ```bash
 export HURR=/path/to/CLOUDf48.f4
 cusz -t f32 -m r2r -e ${EB} -i ${HURR} -l 500x500x100 --predictor spl -z --report cr
-cusz -i ${HURR}.cusza -x --compare ${HURR} --report quality
+cusz -i ${HURR}.cusza -x --compare ${HURR}
 ```
 
 ## The LC path
@@ -72,7 +99,7 @@ LC replaces the Huffman stage with the LC-framework codecs. Three shapes:
 ```bash
 # TCMS-only: eq is TCMS-compressed, anchor and outliers stay raw
 cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 --codec1 lc -z --report cr
-cusz -i ${CESM}.cusza -x --compare ${CESM} --report quality
+cusz -i ${CESM}.cusza -x --compare ${CESM}
 
 # HiTP: TCMS over eq, BITR over anchor+outliers
 cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 --codec1 lc --codec2 lc -z --report cr
@@ -91,7 +118,7 @@ is your bottleneck.
 
 ## Checking a run is actually lossless-to-bound
 
-`--report quality` prints PSNR and max error. Two habits worth keeping:
+`--compare <original>` prints PSNR and max error. Two habits worth keeping:
 
 - **Read the sign.** A broken decode reports a *negative* PSNR. A regular
   expression like `PSNR=[0-9.]+` silently matches nothing on those lines and
