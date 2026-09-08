@@ -4,6 +4,8 @@
 
 [Use](https://github.com/szcompressor/cuSZ/wiki/use)
 
+[Experiments](https://github.com/szcompressor/cuSZ/wiki/Experiments)
+
 [API Reference](https://github.com/szcompressor/cuSZ/wiki/API)
 
 <!-- [API Reference](https://github.com/szcompressor/cuSZ/wiki/API-Reference)
