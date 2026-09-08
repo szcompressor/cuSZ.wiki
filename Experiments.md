@@ -132,6 +132,66 @@ reaches about CR 3.2 where the default Huffman path reaches about 13.5, at the
 same PSNR. Whether that trade is worth it depends on whether the bitstream stage
 is your bottleneck.
 
+## The FZG path
+
+```bash
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --predictor lrz --codec1 fzgcodec -z --report cr
+cusz -i ${CESM}.cusza -x --compare ${CESM}
+```
+
+FZG wires in [FZ-GPU](https://github.com/szcompressor/FZ-GPU)'s own bitshuffle
+and de-redundancy kernel as `codec1`, unmodified since it was first vendored
+in. It only elides all-*zero* 4-bit planes per 32x32 chunk of the quant-code
+array. cuSZ's usual `eq = delta + radius` layout parks even a perfectly
+predicted (zero-residual) value at `~radius`, never at zero, which defeats
+that pruning regardless of how well the data actually predicts -- so before
+the rebalancing below, this path measured **CR 3.15** on `${CESM}` at
+`-m abs -e 1e-3`, next to Huffman's 14.47 on the identical `eq` array. cuSZ's
+FZG path now ZigZag-recenters the quant codes around zero before handing them
+to FZG, and reverses it after decode.
+
+Measured against stock (unmodified) FZ-GPU on the same GPU, three SDRBench
+datasets, `-m r2r -e 1e-3`:
+
+| dataset | shape | cuSZ FZG (CR) | stock FZ-GPU (CR) | cuSZ HF (CR, reference) |
+|---|---|---|---|---|
+| CESM CLDHGH | 3600-1800 (2D) | 8.82 | 8.54 | 14.03 |
+| Hurricane CLOUDf48 | 500-500-100 (3D) | 20.99 | 12.28 | 21.64 |
+| NYX baryon_density | 512-512-512 (3D) | **207.15** | 183.98 | 31.79 |
+
+cuSZ's FZG beats stock FZ-GPU's own ratio on two of three (Hurricane +71%,
+NYX +12.5%), and roughly matches it on the third (CESM +3.3%). PSNR is
+identical to the Huffman column in every row -- the codec swap alone never
+touches correctness. (FZ-GPU's own README quotes CR 21.11 for CESM CLDHGH;
+that number did not reproduce from their unmodified upstream binary on this
+GPU -- it measured CR 8.54 here, matching the table above. Reproduce locally
+before trusting either number on different hardware.)
+
+Throughput on the same runs, kernel time only (`nsys`, excludes
+`--compare`'s quality-check kernels):
+
+| dataset | cuSZ FZG comp | stock comp | cuSZ FZG decomp | stock decomp |
+|---|---|---|---|---|
+| CESM CLDHGH | 77.7 GB/s | 95.6 GB/s | 76.4 GB/s | 109.7 GB/s |
+| Hurricane CLOUDf48 | 61.6 GB/s | 90.2 GB/s | 55.5 GB/s | 84.8 GB/s |
+| NYX baryon_density | 65.2 GB/s | 89.4 GB/s | 59.0 GB/s | 88.8 GB/s |
+
+Stock FZ-GPU is consistently faster: its bitshuffle+encode is one *fused*
+kernel per direction, where cuSZ's path is 3 separate launches on compress
+(predictor, recenter, FZG itself) and 4 on decompress (FZG, recenter, a widen
+pass to bridge cuSZ's `eq_in_out` T-typed-slot convention, predictor
+reconstruction). The recenter/widen passes cost a real, consistent share --
+not a one-time launch cost that fades out at scale:
+
+| dataset | recenter share of compress | recenter+widen share of decompress |
+|---|---|---|
+| CESM CLDHGH | 8.4% | 16.5% |
+| Hurricane CLOUDf48 | 14.9% | 28.8% |
+| NYX baryon_density | 14.2% | 28.7% |
+
+Whether the CR win is worth the throughput cost depends on whether the codec
+stage is your bottleneck, same call as the LC path above.
+
 ## Checking a run is actually lossless-to-bound
 
 `--compare <original>` prints PSNR and max error. Two habits worth keeping:
