@@ -14,6 +14,16 @@ export EB=1e-4
 `${CESM}` is 2D, 3600-1800, `f32`. Substitute your own file and `-l` extent
 throughout; nothing below is specific to this dataset.
 
+- [Lorenzo, the default](#lorenzo-the-default)
+- [Composing a command line](#composing-a-command-line)
+  - [Compression](#compression)
+  - [Decompression](#decompression)
+- [Spline](#spline)
+- [The LC path](#the-lc-path)
+- [The FZG path](#the-fzg-path)
+- [Checking a run is actually lossless-to-bound](#checking-a-run-is-actually-lossless-to-bound)
+- [Skipping stages](#skipping-stages)
+
 ## Lorenzo, the default
 
 ```bash
@@ -21,57 +31,46 @@ cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 -z --report cr
 cusz -i ${CESM}.cusza -x --compare ${CESM}
 ```
 
-`--predictor lrz` is the default and may be stated explicitly. Error control is
+`-p lrz` is the default and may be stated explicitly. Error control is
 `-m r2r` (relative to value range) or `-m abs`; `-e` is the bound.
 
 ## Composing a command line
 
-Every block on this page is the same skeleton with different middle parts. Each
-task flag has three spellings, and may instead be given as an immediate
-subcommand.
+The free form of composing a command carrying different options is essentially reflected in compression.
 
-### Compressing: `-z`, `--compress`, `--zip`
+### Compression
 
-Or the immediate subcommand form, `cusz compress ...`
+- Subcommand form: `cusz compress` or `cusz zip`
+- Command option form: `cusz -z` or `cusz --zip`
 
-| part | flag | values |
-|---|---|---|
-| input | `-i`, `--input` | the file to compress |
-| type | `-t`, `--type`, `--dtype` | `f32`/`f4`, `f64`/`f8` |
-| extent | `-l`, `--len`, `--xyz`, `--dim3` | `<x>`, `<x>-<y>`, `<x>-<y>-<z>`; `x` also works as the separator |
-| mode | `-m`, `--mode` | `r2r` (default), `abs` |
-| bound | `-e`, `--eb`, `--error-bound` | e.g. `1e-4` |
-| predictor | `-p`, `--pred`, `--predictor` | `lrz` (default), `spl` = `spl-y25`, `spl-y24` |
-| primary codec | `-c1`, `--codec1` | `hfr-v4` (default), `hf`, `hf-rev2`, `hfr-v2`, `hfr-v3`, `hfr-pbkc`, `hfr-pbkgo`, `lc` = `tcms`, `fzgcodec` |
-| secondary codec | `-c2`, `--codec2` | `lc`, `rtr`, `bitr`, `hi-cr`, `hi-tp` |
-| shorthand | `-s`, `--scheme` | `tp` = `speed` (sets codec1 `lc`), `cr` (sets codec1 `hfr-v4`) |
-| report | `-R`, `--report` | `cr` |
-| skip | `-S`, `--skip`, `--exclude` | `huffman`, `write2disk` |
+| Part      | Option | Long form        | Values                                                       |
+| :-------- | :----- | :--------------- | :----------------------------------------------------------- |
+| input     | `-i`   | `--input`        | path to the file to compress                                 |
+| type      | `-t`   | `--dtype`        | `f32`/`f4`, `f64`/`f8`                                       |
+| extent    | `-l`   | `--len`, `--xyz` | `[x]`, `[x]-[y]`, `[x]-[y]-[z]`                              |
+| mode      | `-m`   | `--mode`         | `r2r` (default), `abs`                                       |
+| bound     | `-e`   | `--eb`           | e.g. `1e-4`                                                  |
+| predictor | `-p`,  | `--predictor`    | `lrz` (default), `lrz-zz`, `spl` = `spl-y25`, `spl-y24`      |
+| 1st codec | `-c1`  | `--codec1`       | Huffman: `hfr-v4` (default), `hf-rev2`, `hfr-v3`, `hfr-pbkc` |
+|           |        |                  | Others: `lc`, `fzgcodec`                                     |
+| 2nd codec | `-c2`  | `--codec2`       | `lc`, `rtr`, `bitr`, `hi-cr`, `hi-tp`                        |
+| preset    | `-s`   | `--scheme`       | `tp` (codec1=`lc`), `cr` (codec1=`hfr-v4`)                   |
+| report    | `-R`   | `--report`       | `cr`                                                         |
+| skip      | `-S`   | `--skip`         | `write2disk` (no output to disk)                             |
 
-### Decompressing: `-x`, `--decompress`, `--unzip`
+### Decompression
 
-Or the immediate subcommand form, `cusz decompress ...`
+- Subcommand form: `cusz decompress` or `cusz unzip`
+- Command form `cusz -x`, or `cusz --unzip`
 
-`cusz --help` also lists `--extract`, but the parser does not accept it:
-`ERR unknown option: --extract`. Use one of the three above.
+| Part   | Flag | Long form   | Values                                       |
+| :----- | :--- | :---------- | :------------------------------------------- |
+| input  | `-i` | `--input`   | path to `.cusza` archive                     |
+| verify |      | `--compare` | the original file; prints PSNR and max error |
+| skip   | `-S` | `--skip`    | `write2disk` (no output to disk)             |
 
-| part | flag | values |
-|---|---|---|
-| input | `-i`, `--input` | the `.cusza` archive |
-| verify | `--compare`, `--origin` | the original file; prints PSNR and max error |
-| skip | `-S`, `--skip`, `--exclude` | `write2disk` |
+The report is enabled only on `--compare` presents.
 
-Type, extent, mode, bound, predictor and codecs are all read back from the
-archive header, so none of them is repeated on `-x`.
-
-Two things about reporting that are easy to trip over:
-
-- **`--compare` is what prints PSNR**, not a report key. There is no `quality`
-  key; `--compare <original>` alone produces the quality line.
-- **`time` is currently disabled.** On `-z` it prints
-  `Reporting time is disabled/to be updated`; on `-x` any report string
-  containing it fails with `psz_review_decompression is to be updated`. Use an
-  external timer until that returns.
 
 ## Spline
 
@@ -80,21 +79,14 @@ cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --predictor spl -z --report 
 cusz -i ${CESM}.cusza -x --compare ${CESM}
 ```
 
-Two variants exist and the spelling picks one:
+Two variants exist baased on research papers in differnt years:
 
-| flag | variant | dimensions |
-|---|---|---|
-| `--predictor spl`, `spl-y25`, `spline-y25` | y25, the default spline | 2D and 3D |
-| `--predictor spl-y24`, `spline-y24` | y24 | 3D only |
+| Flag                | Variant                  | Dims      |
+| ------------------- | ------------------------ | --------- |
+| `-p spl`, `spl-y25` | y25 (default), "cuSZ-Hi" | 2D and 3D |
+| `-p spl-y24`        | y24, "cuSZ-*i*"          | 3D only   |
 
-`spl-y24` on a 2D field is **not rejected**: it compresses, reports a ratio, and
-reconstructs to the wrong values. On `${CESM}` at `-m r2r -e 1e-4` it returns
-`PSNR=11.3` with `max_error=9.2e-01` against a bound of `1e-4`. Check the PSNR
-whenever you change predictor.
-
-Spline is interpolation-based and generally reaches a higher ratio than Lorenzo
-at the same bound on smooth fields, at lower throughput. On a 3D field (any
-`f32` volume; the extent is what matters):
+Spline is interpolation-based and generally reaches a higher ratio than Lorenzo at the same input eb on **smooth** fields, at a cost of lowered throughput currently. On a 3D field: 
 
 ```bash
 export HURR=/path/to/CLOUDf48.f4
@@ -104,24 +96,21 @@ cusz -i ${HURR}.cusza -x --compare ${HURR}
 
 ## The LC path
 
-> **Requires a build carrying the LC codec fix.** On a cuSZ without it, LC
-> compresses cleanly and *decompresses to noise* -- the archive is written, the
-> run reports success, and the reconstruction is wrong. Check with the round
-> trip below before trusting an LC measurement: a correct run reports the same
-> PSNR as the Lorenzo block above, not a negative one.
+> [!CAUTION]
+> Bugfix for LC path is in progress.
 
 LC replaces the Huffman stage with the LC-framework codecs. Three shapes:
 
 ```bash
 # TCMS-only: eq is TCMS-compressed, anchor and outliers stay raw
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --codec1 lc -z --report cr
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 -c1 lc -z --report cr
 cusz -i ${CESM}.cusza -x --compare ${CESM}
 
 # HiTP: TCMS over eq, BITR over anchor+outliers
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --codec1 lc --codec2 lc -z --report cr
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 -c1 lc -c2 lc -z --report cr
 
 # HiCR: Huffman over eq, RTR over the whole encoded block
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --codec1 hf --codec2 lc -z --report cr
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 -c1 hf -c2 lc -z --report cr
 ```
 
 `--scheme tp` is shorthand for `--codec1 lc`, so it takes the same path.
@@ -139,58 +128,19 @@ cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --predictor lrz --codec1 fzg
 cusz -i ${CESM}.cusza -x --compare ${CESM}
 ```
 
-FZG wires in [FZ-GPU](https://github.com/szcompressor/FZ-GPU)'s own bitshuffle
-and de-redundancy kernel as `codec1`, unmodified since it was first vendored
-in. It only elides all-*zero* 4-bit planes per 32x32 chunk of the quant-code
-array. cuSZ's usual `eq = delta + radius` layout parks even a perfectly
-predicted (zero-residual) value at `~radius`, never at zero, which defeats
-that pruning regardless of how well the data actually predicts -- so before
-the rebalancing below, this path measured **CR 3.15** on `${CESM}` at
-`-m abs -e 1e-3`, next to Huffman's 14.47 on the identical `eq` array. cuSZ's
-FZG path now ZigZag-recenters the quant codes around zero before handing them
-to FZG, and reverses it after decode.
+pSZ/cuSZ wires the codec in [FZ-GPU](https://github.com/szcompressor/FZ-GPU) (bitshuffle-based de-redundancy) and uses it as-is (unmodified). The effective FZGPU-codec enabled path in pSZ/cuSZ requires `-p lrz-zz` enabled to match the bitshuffle scheme effectively. To enabled the FZGPU-codec (stock FZ-GPU alike), `-c1 fzgcodec` is needed.
 
-Measured against stock (unmodified) FZ-GPU on the same GPU, three SDRBench
-datasets, `-m r2r -e 1e-3`:
+Measured against stock (unmodified) FZ-GPU, same GPU, `-m r2r -e 1e-3`:
 
-| dataset | shape | cuSZ FZG (CR) | stock FZ-GPU (CR) | cuSZ HF (CR, reference) |
-|---|---|---|---|---|
-| CESM CLDHGH | 3600-1800 (2D) | 8.82 | 8.54 | 14.03 |
-| Hurricane CLOUDf48 | 500-500-100 (3D) | 20.99 | 12.28 | 21.64 |
-| NYX baryon_density | 512-512-512 (3D) | **207.15** | 183.98 | 31.79 |
+| Dataset            | Shape            | cuSZ FZG (CR) | Stock FZ-GPU (CR) | cuSZ HF (CR) |
+| ------------------ | ---------------- | ------------- | ----------------- | ------------ |
+| CESM CLDHGH        | 3600-1800 (2D)   | 8.82          | 8.54              | 14.03        |
+| Hurricane CLOUDf48 | 500-500-100 (3D) | 20.99         | 12.28             | 21.64        |
+| NYX baryon_density | 512-512-512 (3D) | **207.15**    | 183.98            | 31.79        |
 
-cuSZ's FZG beats stock FZ-GPU's own ratio on two of three (Hurricane +71%,
-NYX +12.5%), and roughly matches it on the third (CESM +3.3%). PSNR is
-identical to the Huffman column in every row -- the codec swap alone never
-touches correctness. (FZ-GPU's own README quotes CR 21.11 for CESM CLDHGH;
-that number did not reproduce from their unmodified upstream binary on this
-GPU -- it measured CR 8.54 here, matching the table above. Reproduce locally
-before trusting either number on different hardware.)
-
-Throughput on the same runs, kernel time only (`nsys`, excludes
-`--compare`'s quality-check kernels):
-
-| dataset | cuSZ FZG comp | stock comp | cuSZ FZG decomp | stock decomp |
-|---|---|---|---|---|
-| CESM CLDHGH | 77.7 GB/s | 95.6 GB/s | 76.4 GB/s | 109.7 GB/s |
-| Hurricane CLOUDf48 | 61.6 GB/s | 90.2 GB/s | 55.5 GB/s | 84.8 GB/s |
-| NYX baryon_density | 65.2 GB/s | 89.4 GB/s | 59.0 GB/s | 88.8 GB/s |
-
-Stock FZ-GPU is consistently faster: its bitshuffle+encode is one *fused*
-kernel per direction, where cuSZ's path is 3 separate launches on compress
-(predictor, recenter, FZG itself) and 4 on decompress (FZG, recenter, a widen
-pass to bridge cuSZ's `eq_in_out` T-typed-slot convention, predictor
-reconstruction). The recenter/widen passes cost a real, consistent share --
-not a one-time launch cost that fades out at scale:
-
-| dataset | recenter share of compress | recenter+widen share of decompress |
-|---|---|---|
-| CESM CLDHGH | 8.4% | 16.5% |
-| Hurricane CLOUDf48 | 14.9% | 28.8% |
-| NYX baryon_density | 14.2% | 28.7% |
-
-Whether the CR win is worth the throughput cost depends on whether the codec
-stage is your bottleneck, same call as the LC path above.
+> > [!NOTE]  
+> Generally, the CR of pSZ/cuSZ+FZG-codec lands between the stock FZ-GPU and the Huffman path of pSZ/cuSZ: Hurricane +71%, NYX +12.5%, at a cost of lowered throughput do to the current wiring scheme: ~8-15% of compress and ~17-29% of decompress across the above three datasets at the tested eb.
+bottleneck, same call as the LC path above.
 
 ## Checking a run is actually lossless-to-bound
 
