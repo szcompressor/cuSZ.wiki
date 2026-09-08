@@ -27,6 +27,63 @@ the zigzag variant. Error control is `-m r2r` (relative to value range) or
 
 ## Composing a command line
 
+Every block on this page is the same skeleton with different middle parts. The
+task flag has three spellings, and may instead be given as a subcommand in
+`argv[1]`.
+
+### Compressing: `-z`, `--zip`, `--compress`
+
+Subcommand form: `cusz compress ...`, `cusz comp ...`, `cusz zip ...`
+
+| part | flag | values |
+|---|---|---|
+| input | `-i`, `--input` | the file to compress |
+| type | `-t`, `--type`, `--dtype` | `f32`/`f4`, `f64`/`f8` |
+| extent | `-l`, `--len`, `--xyz`, `--dim3` | `<x>`, `<x>x<y>`, `<x>x<y>x<z>` |
+| mode | `-m`, `--mode` | `r2r` (default), `abs` |
+| bound | `-e`, `--eb`, `--error-bound` | e.g. `1e-4` |
+| predictor | `-p`, `--pred`, `--predictor` | `lrz` (default), `lrz-zz`, `spl` = `spl-y25`, `spl-y24` |
+| primary codec | `-c1`, `--codec1` | `hfr-v4` (default), `hf`, `hf-rev2`, `hfr-v2`, `hfr-v3`, `hfr-pbkc`, `hfr-pbkgo`, `lc` = `tcms`, `fzgcodec` |
+| secondary codec | `-c2`, `--codec2` | `lc`, `rtr`, `bitr`, `hi-cr`, `hi-tp` |
+| shorthand | `-s`, `--scheme` | `tp` = `speed` (sets codec1 `lc`), `cr` (sets codec1 `hfr-v4`) |
+| report | `-R`, `--report` | `cr` |
+| skip | `-S`, `--skip`, `--exclude` | `huffman`, `write2disk` |
+
+### Decompressing: `-x`, `--unzip`, `--decompress`
+
+Subcommand form: `cusz decompress ...`, `cusz decomp ...`, `cusz unzip ...`
+
+| part | flag | values |
+|---|---|---|
+| input | `-i`, `--input` | the `.cusza` archive |
+| verify | `--compare`, `--origin` | the original file; prints PSNR and max error |
+| skip | `-S`, `--skip`, `--exclude` | `write2disk` |
+
+Type, extent, mode, bound, predictor and codecs are all read back from the
+archive header, so none of them is repeated on `-x`.
+
+Two things about reporting that are easy to trip over:
+
+- **`--compare` is what prints PSNR**, not a report key. There is no `quality`
+  key; `--compare <original>` alone produces the quality line.
+- **`time` is currently disabled.** On `-z` it prints
+  `Reporting time is disabled/to be updated`; on `-x` any report string
+  containing it fails with `psz_review_decompression is to be updated`. Use an
+  external timer until that returns.
+
+## Lorenzo, the default
+
+```bash
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 -z --report cr
+cusz -i ${CESM}.cusza -x --compare ${CESM}
+```
+
+`--predictor lrz` is the default and may be stated explicitly. `lrz-zz` selects
+the zigzag variant. Error control is `-m r2r` (relative to value range) or
+`-m abs`; `-e` is the bound.
+
+## Composing a command line
+
 Every block on this page is the same skeleton with different middle parts.
 
 | part | flag | values | applies to |
