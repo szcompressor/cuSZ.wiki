@@ -11,47 +11,49 @@ export CESM=$(pwd)/cesm-CLDHGH-3600x1800
 export EB=1e-4
 ```
 
-`${CESM}` is 2D, 3600x1800, `f32`. Substitute your own file and `-l` extent
+`${CESM}` is 2D, 3600-1800, `f32`. Substitute your own file and `-l` extent
 throughout; nothing below is specific to this dataset.
 
 ## Lorenzo, the default
 
 ```bash
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 -z --report cr
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 -z --report cr
 cusz -i ${CESM}.cusza -x --compare ${CESM}
 ```
 
-`--predictor lrz` is the default and may be stated explicitly. `lrz-zz` selects
-the zigzag variant. Error control is `-m r2r` (relative to value range) or
-`-m abs`; `-e` is the bound.
+`--predictor lrz` is the default and may be stated explicitly. Error control is
+`-m r2r` (relative to value range) or `-m abs`; `-e` is the bound.
 
 ## Composing a command line
 
-Every block on this page is the same skeleton with different middle parts. The
-task flag has three spellings, and may instead be given as a subcommand in
-`argv[1]`.
+Every block on this page is the same skeleton with different middle parts. Each
+task flag has three spellings, and may instead be given as an immediate
+subcommand.
 
-### Compressing: `-z`, `--zip`, `--compress`
+### Compressing: `-z`, `--compress`, `--zip`
 
-Subcommand form: `cusz compress ...`, `cusz comp ...`, `cusz zip ...`
+Or the immediate subcommand form, `cusz compress ...`
 
 | part | flag | values |
 |---|---|---|
 | input | `-i`, `--input` | the file to compress |
 | type | `-t`, `--type`, `--dtype` | `f32`/`f4`, `f64`/`f8` |
-| extent | `-l`, `--len`, `--xyz`, `--dim3` | `<x>`, `<x>x<y>`, `<x>x<y>x<z>` |
+| extent | `-l`, `--len`, `--xyz`, `--dim3` | `<x>`, `<x>-<y>`, `<x>-<y>-<z>`; `x` also works as the separator |
 | mode | `-m`, `--mode` | `r2r` (default), `abs` |
 | bound | `-e`, `--eb`, `--error-bound` | e.g. `1e-4` |
-| predictor | `-p`, `--pred`, `--predictor` | `lrz` (default), `lrz-zz`, `spl` = `spl-y25`, `spl-y24` |
+| predictor | `-p`, `--pred`, `--predictor` | `lrz` (default), `spl` = `spl-y25`, `spl-y24` |
 | primary codec | `-c1`, `--codec1` | `hfr-v4` (default), `hf`, `hf-rev2`, `hfr-v2`, `hfr-v3`, `hfr-pbkc`, `hfr-pbkgo`, `lc` = `tcms`, `fzgcodec` |
 | secondary codec | `-c2`, `--codec2` | `lc`, `rtr`, `bitr`, `hi-cr`, `hi-tp` |
 | shorthand | `-s`, `--scheme` | `tp` = `speed` (sets codec1 `lc`), `cr` (sets codec1 `hfr-v4`) |
 | report | `-R`, `--report` | `cr` |
 | skip | `-S`, `--skip`, `--exclude` | `huffman`, `write2disk` |
 
-### Decompressing: `-x`, `--unzip`, `--decompress`
+### Decompressing: `-x`, `--decompress`, `--unzip`
 
-Subcommand form: `cusz decompress ...`, `cusz decomp ...`, `cusz unzip ...`
+Or the immediate subcommand form, `cusz decompress ...`
+
+`cusz --help` also lists `--extract`, but the parser does not accept it:
+`ERR unknown option: --extract`. Use one of the three above.
 
 | part | flag | values |
 |---|---|---|
@@ -71,53 +73,10 @@ Two things about reporting that are easy to trip over:
   containing it fails with `psz_review_decompression is to be updated`. Use an
   external timer until that returns.
 
-## Lorenzo, the default
-
-```bash
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 -z --report cr
-cusz -i ${CESM}.cusza -x --compare ${CESM}
-```
-
-`--predictor lrz` is the default and may be stated explicitly. `lrz-zz` selects
-the zigzag variant. Error control is `-m r2r` (relative to value range) or
-`-m abs`; `-e` is the bound.
-
-## Composing a command line
-
-Every block on this page is the same skeleton with different middle parts.
-
-| part | flag | values | applies to |
-|---|---|---|---|
-| task | `-z` / `-x` | compress / decompress | |
-| input | `-i` | the file; a `.cusza` on `-x` | both |
-| type | `-t`, `--type` | `f32`/`f4`, `f64`/`f8` | `-z` |
-| extent | `-l`, `--len` | `<x>`, `<x>x<y>`, `<x>x<y>x<z>` | `-z` |
-| mode | `-m`, `--mode` | `r2r` (default), `abs` | `-z` |
-| bound | `-e` | e.g. `1e-4` | `-z` |
-| predictor | `--predictor`, `--pred` | `lrz` (default), `lrz-zz`, `spl` = `spl-y25`, `spl-y24` | `-z` |
-| primary codec | `-c1`, `--codec1` | `hfr-v4` (default), `hf`, `hf-rev2`, `hfr-v2`, `hfr-v3`, `hfr-pbkc`, `hfr-pbkgo`, `lc` = `tcms`, `fzgcodec` | `-z` |
-| secondary codec | `-c2`, `--codec2` | `lc`, `rtr`, `bitr`, `hi-cr`, `hi-tp` | `-z` |
-| shorthand | `-s`, `--scheme` | `tp` = `speed` (sets codec1 `lc`), `cr` (sets codec1 `hfr-v4`) | `-z` |
-| verify | `--compare` | the original file; prints PSNR and max error | `-x` |
-| report | `-R`, `--report` | `cr` | `-z` |
-| skip | `-S`, `--skip` | `huffman`, `write2disk` | both |
-
-On `-x` the type, extent, mode and bound come from the archive header, so they
-are not repeated.
-
-Two things about reporting that are easy to trip over:
-
-- **`--compare` is what prints PSNR**, not a report key. There is no `quality`
-  key; `--compare <original>` alone produces the quality line.
-- **`time` is currently disabled.** On `-z` it prints
-  `Reporting time is disabled/to be updated`; on `-x` any report string
-  containing it fails with `psz_review_decompression is to be updated`. Use an
-  external timer until that returns.
-
 ## Spline
 
 ```bash
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 --predictor spl -z --report cr
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --predictor spl -z --report cr
 cusz -i ${CESM}.cusza -x --compare ${CESM}
 ```
 
@@ -139,7 +98,7 @@ at the same bound on smooth fields, at lower throughput. On a 3D field (any
 
 ```bash
 export HURR=/path/to/CLOUDf48.f4
-cusz -t f32 -m r2r -e ${EB} -i ${HURR} -l 500x500x100 --predictor spl -z --report cr
+cusz -t f32 -m r2r -e ${EB} -i ${HURR} -l 500-500-100 --predictor spl -z --report cr
 cusz -i ${HURR}.cusza -x --compare ${HURR}
 ```
 
@@ -155,14 +114,14 @@ LC replaces the Huffman stage with the LC-framework codecs. Three shapes:
 
 ```bash
 # TCMS-only: eq is TCMS-compressed, anchor and outliers stay raw
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 --codec1 lc -z --report cr
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --codec1 lc -z --report cr
 cusz -i ${CESM}.cusza -x --compare ${CESM}
 
 # HiTP: TCMS over eq, BITR over anchor+outliers
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 --codec1 lc --codec2 lc -z --report cr
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --codec1 lc --codec2 lc -z --report cr
 
 # HiCR: Huffman over eq, RTR over the whole encoded block
-cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600x1800 --codec1 hf --codec2 lc -z --report cr
+cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --codec1 hf --codec2 lc -z --report cr
 ```
 
 `--scheme tp` is shorthand for `--codec1 lc`, so it takes the same path.
