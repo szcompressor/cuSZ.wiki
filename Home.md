@@ -10,7 +10,7 @@ pSZ/cuSZ is a GPU implementation of the widely used [SZ lossy compressor](https:
 <p align="center", style="font-size: 1.2jem">
 <a href="https://github.com/szcompressor/cuSZ/wiki/Build-and-Install">build</a>
 &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
-<a href="https://github.com/szcompressor/cuSZ/wiki/Use">command-line use</a>
+<a href="https://github.com/szcompressor/cuSZ/wiki/Experiments">command-line use</a>
 &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
 <a href="https://github.com/szcompressor/cuSZ/wiki/API">API</a>
 </p>

@@ -1,6 +1,26 @@
-Reproducible command lines for the pipelines cuSZ ships. Each block compresses,
-then decompresses and reports quality against the original, so a run is
-self-checking.
+- [Synopsis](#synopsis)
+- [Lorenzo, the default](#lorenzo-the-default)
+- [Composing a command line](#composing-a-command-line)
+  - [Compression](#compression)
+  - [Decompression](#decompression)
+- [Spline](#spline)
+- [The LC path](#the-lc-path)
+- [The FZG path](#the-fzg-path)
+- [Checking a run is actually lossless-to-bound](#checking-a-run-is-actually-lossless-to-bound)
+- [Skipping stages](#skipping-stages)
+
+## Synopsis
+
+```bash
+# compression (-z)
+cusz -t <type> -m <mode> -e <error bound> -i <file> -l <N-D size> -z [--report cr]
+# decompression (-x)
+cusz -i <.cusza file> -x [--compare <original file>]
+```
+
+`<...>` marks a required value; `[...]` marks optional. Type `cusz` or
+`cusz -h` for the full built-in help. Flag-by-flag tables are under
+[Composing a command line](#composing-a-command-line) below.
 
 Set up once:
 
@@ -14,15 +34,7 @@ export EB=1e-4
 `${CESM}` is 2D, 3600-1800, `f32`. Substitute your own file and `-l` extent
 throughout; nothing below is specific to this dataset.
 
-- [Lorenzo, the default](#lorenzo-the-default)
-- [Composing a command line](#composing-a-command-line)
-  - [Compression](#compression)
-  - [Decompression](#decompression)
-- [Spline](#spline)
-- [The LC path](#the-lc-path)
-- [The FZG path](#the-fzg-path)
-- [Checking a run is actually lossless-to-bound](#checking-a-run-is-actually-lossless-to-bound)
-- [Skipping stages](#skipping-stages)
+
 
 ## Lorenzo, the default
 
@@ -50,7 +62,7 @@ The free form of composing a command carrying different options is essentially r
 | extent    | `-l`   | `--len`, `--xyz` | `[x]`, `[x]-[y]`, `[x]-[y]-[z]`                              |
 | mode      | `-m`   | `--mode`         | `r2r` (default), `abs`                                       |
 | bound     | `-e`   | `--eb`           | e.g. `1e-4`                                                  |
-| predictor | `-p`,  | `--predictor`    | `lrz` (default), `lrz-zz`, `spl` = `spl-y25`, `spl-y24`      |
+| predictor | `-p`,  | `--predictor`    | `lrz` (default), `spl` (`spl-y25`), `spl-y24`                |
 | 1st codec | `-c1`  | `--codec1`       | Huffman: `hfr-v4` (default), `hf-rev2`, `hfr-v3`, `hfr-pbkc` |
 |           |        |                  | Others: `lc`, `fzgcodec`                                     |
 | 2nd codec | `-c2`  | `--codec2`       | `lc`, `rtr`, `bitr`, `hi-cr`, `hi-tp`                        |
@@ -128,7 +140,7 @@ cusz -t f32 -m r2r -e ${EB} -i ${CESM} -l 3600-1800 --predictor lrz --codec1 fzg
 cusz -i ${CESM}.cusza -x --compare ${CESM}
 ```
 
-pSZ/cuSZ wires the codec in [FZ-GPU](https://github.com/szcompressor/FZ-GPU) (bitshuffle-based de-redundancy) and uses it as-is (unmodified). The effective FZGPU-codec enabled path in pSZ/cuSZ requires `-p lrz-zz` enabled to match the bitshuffle scheme effectively. To enabled the FZGPU-codec (stock FZ-GPU alike), `-c1 fzgcodec` is needed.
+pSZ/cuSZ wires the codec in [FZ-GPU](https://github.com/szcompressor/FZ-GPU) (bitshuffle-based de-redundancy) and uses it as-is (unmodified). To enabled the FZGPU-codec (stock FZ-GPU alike), `-c1 fzgcodec` is needed.
 
 Measured against stock (unmodified) FZ-GPU, same GPU, `-m r2r -e 1e-3`:
 
@@ -138,9 +150,8 @@ Measured against stock (unmodified) FZ-GPU, same GPU, `-m r2r -e 1e-3`:
 | Hurricane CLOUDf48 | 500-500-100 (3D) | 20.99         | 12.28             | 21.64        |
 | NYX baryon_density | 512-512-512 (3D) | **207.15**    | 183.98            | 31.79        |
 
-> > [!NOTE]  
-> Generally, the CR of pSZ/cuSZ+FZG-codec lands between the stock FZ-GPU and the Huffman path of pSZ/cuSZ: Hurricane +71%, NYX +12.5%, at a cost of lowered throughput do to the current wiring scheme: ~8-15% of compress and ~17-29% of decompress across the above three datasets at the tested eb.
-bottleneck, same call as the LC path above.
+> [!NOTE]
+> Generally, the CR of pSZ/cuSZ+FZG-codec lands between the stock FZ-GPU and the Huffman path of pSZ/cuSZ: Hurricane +71%, NYX +12.5%, at a cost of lowered throughput due to the current wiring scheme: ~8-15% of compress and ~17-29% of decompress across the above three datasets at the tested eb.
 
 ## Checking a run is actually lossless-to-bound
 
