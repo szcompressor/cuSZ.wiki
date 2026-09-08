@@ -34,7 +34,7 @@ Every block on this page is the same skeleton with different middle parts.
 | task | `-z` / `-x` | compress / decompress | |
 | input | `-i` | the file; a `.cusza` on `-x` | both |
 | type | `-t`, `--type` | `f32`/`f4`, `f64`/`f8` | `-z` |
-| extent | `-l`, `--len` | `N`, `NxM`, `NxMxK`, in x,y,z order | `-z` |
+| extent | `-l`, `--len` | `<x>`, `<x>x<y>`, `<x>x<y>x<z>` | `-z` |
 | mode | `-m`, `--mode` | `r2r` (default), `abs` | `-z` |
 | bound | `-e` | e.g. `1e-4` | `-z` |
 | predictor | `--predictor`, `--pred` | `lrz` (default), `lrz-zz`, `spl` = `spl-y25`, `spl-y24` | `-z` |
